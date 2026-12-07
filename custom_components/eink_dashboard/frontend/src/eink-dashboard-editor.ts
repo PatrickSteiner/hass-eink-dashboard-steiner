@@ -614,6 +614,20 @@ function textStyleSection(includeUnit: boolean = true): HaFormSchema {
 }
 
 /**
+ * Widget types that expose the per-element text size/style controls
+ * (and therefore the `value_style` dropdown that supersedes the legacy
+ * `bold_value` toggle). Used to scope the edit-time migration seed.
+ */
+const TEXT_STYLE_WIDGET_TYPES = new Set([
+  "entity",
+  "sensor",
+  "graph",
+  "gauge",
+  "entities",
+  "tile",
+]);
+
+/**
  * Common "Identity" section prepended to every widget's
  * form schema.
  *
@@ -2466,10 +2480,16 @@ class EinkDashboardEditor extends HTMLElement {
       formData.color = String(formData.color);
     }
     // Seed the value style from the legacy bold_value toggle so a
-    // previously-bold value shows as "Bold" in the new style dropdown.
-    // Saving then carries value_style forward (bold_value is dropped
-    // by the schema-driven spread), completing the migration.
-    if (formData.value_style === undefined && formData.bold_value) {
+    // previously-bold value shows as "Bold" in the new dropdown.
+    // Scoped to widgets that actually have a value_style dropdown so
+    // the key is never introduced on widgets that only use bold_value.
+    // Python prioritises value_style over bold_value, so the value
+    // renders correctly regardless of whether bold_value lingers.
+    if (
+      TEXT_STYLE_WIDGET_TYPES.has(widget.type) &&
+      formData.value_style === undefined &&
+      formData.bold_value
+    ) {
       formData.value_style = "bold";
     }
 
