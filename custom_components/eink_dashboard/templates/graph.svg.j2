@@ -53,7 +53,7 @@
   font-size="{{ name_font_sz | font_px }}"
   font-weight="{{ name_weight }}"
   dominant-baseline="central"
-  fill="{{ hex_gray }}">{{ name_text }}</text>
+  fill="{{ text_color or hex_gray }}">{{ name_text }}</text>
 {%- endif -%}
 {%- if not hide_state -%}
 <text
@@ -62,7 +62,7 @@
   font-size="{{ value_font_sz | font_px }}"
   font-weight="{{ value_weight }}"
   dominant-baseline="central"
-  fill="{{ hex_black }}">{{ value_text }}</text>
+  fill="{{ text_color or hex_black }}">{{ value_text }}</text>
 {%- if unit_text -%}
 <text
   x="{{ unit_x }}" y="{{ unit_y }}"
@@ -70,7 +70,7 @@
   font-size="{{ unit_font_sz | font_px }}"
   font-weight="{{ unit_weight }}"
   dominant-baseline="central"
-  fill="{{ hex_gray }}">{{ unit_text }}</text>
+  fill="{{ text_color or hex_gray }}">{{ unit_text }}</text>
 {%- endif -%}
 {%- endif -%}
 {#- Graph area: grid, fills, lines, labels, extrema, legend. -#}

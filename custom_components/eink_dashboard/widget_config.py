@@ -125,6 +125,8 @@ class EntityFields(DecimalsFields, total=False):
     """Suppress the name."""
     attribute: str
     """Attribute to show instead of the state."""
+    text_color: int | str
+    """Grayscale 0-255 shade for name/value/unit text; unset = defaults."""
 
 
 class ListFields(TypedDict, total=False):
@@ -208,6 +210,8 @@ class EntitiesWidget(WidgetBase, ListFields, DecimalsFields, total=False):
     """``"filled"``, ``"outlined"`` or ``"none"``."""
     hide_icon: bool
     """Suppress the row icons."""
+    text_color: int | str
+    """Grayscale 0-255 shade for name/value/unit text; unset = defaults."""
 
 
 class EntityWidget(

@@ -37,6 +37,7 @@ from ._helpers import (
     _resolve_entity,
     _resolve_entity_icon,
     _resolve_invert,
+    _text_color_hex,
     _widget_dim,
 )
 
@@ -255,6 +256,9 @@ def _build_entity_context(
         "card_style": card_style,
         "bar_width": bar_width,
         "invert": invert,
+        # Optional shade override for name/value/unit text; empty
+        # string means "use the per-element default colors".
+        "text_color": _text_color_hex(widget),
         **_metrics_context(m),
         **colors,
         # Icon geometry.

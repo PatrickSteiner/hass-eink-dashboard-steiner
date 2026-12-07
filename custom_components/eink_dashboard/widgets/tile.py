@@ -38,6 +38,7 @@ from ._helpers import (
     _resolve_entity,
     _resolve_entity_icon,
     _resolve_invert,
+    _text_color_hex,
     _widget_dim,
 )
 
@@ -220,6 +221,9 @@ def _build_tile_context(
         "icon_stroke_w": icon_stroke_w,
         "letter": icon.letter,
         "invert": invert,
+        # Optional shade override for name/value/unit text; empty
+        # string means "use the per-element default colors".
+        "text_color": _text_color_hex(widget),
     }
     # When icon is hidden, collapse the icon column so text starts
     # at the left edge.

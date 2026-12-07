@@ -40,6 +40,7 @@ from ._helpers import (
     _resolve_entity,
     _resolve_entity_icon,
     _row_context,
+    _text_color_hex,
     _title_layout,
     _widget_dim,
 )
@@ -424,6 +425,9 @@ def _build_entities_context(
         "rpad": rpad,
         "icon_stroke_w": icon_stroke_w,
         "divider_stroke_w": divider_stroke_w,
+        # Optional shade override for name/value/unit text; empty
+        # string means "use the per-element default colors".
+        "text_color": _text_color_hex(widget),
         "divider_y_off": divider_y_off,
         "hide_icon": hide_icon,
         "row_primary_font_sz": row_primary_font_sz,

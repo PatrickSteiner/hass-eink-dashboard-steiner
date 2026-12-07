@@ -640,6 +640,12 @@ export interface WasteScheduleWidget extends WidgetBase {
  */
 export interface TileWidget extends WidgetBase {
   type: "tile";
+  /**
+   * Grayscale shade (0–255) applied to the name, value, and unit
+   * text at once. Omitted (or empty) keeps each element's default
+   * color — name gray, value black.
+   */
+  text_color?: number;
   /** HA entity ID to display (required at runtime). */
   entity?: string;
   /** Override the entity's friendly name shown as the primary label. */
@@ -788,6 +794,12 @@ export type EntitiesRowConfig =
 export interface EntitiesWidget extends WidgetBase {
   type: "entities";
   /**
+   * Grayscale shade (0–255) applied to the name, value, and unit
+   * text at once. Omitted (or empty) keeps each element's default
+   * color — name gray, value black.
+   */
+  text_color?: number;
+  /**
    * Ordered list of row configs (entity, divider, or section).
    *
    * The editor edits each entity row and an optional display name.
@@ -841,6 +853,12 @@ export interface EntitiesWidget extends WidgetBase {
  */
 export interface EntityWidget extends WidgetBase {
   type: "entity";
+  /**
+   * Grayscale shade (0–255) applied to the name, value, and unit
+   * text at once. Omitted (or empty) keeps each element's default
+   * color — name gray, value black.
+   */
+  text_color?: number;
   /** HA entity ID to display. */
   entity: string;
   /** Override display name; falls back to the entity's friendly_name. */
@@ -906,6 +924,12 @@ export interface SensorLimits {
  */
 export interface SensorWidget extends WidgetBase {
   type: "sensor";
+  /**
+   * Grayscale shade (0–255) applied to the name, value, and unit
+   * text at once. Omitted (or empty) keeps each element's default
+   * color — name gray, value black.
+   */
+  text_color?: number;
   /** HA entity ID (sensor, counter, input_number, number). */
   entity: string;
   /** Override display name; falls back to the entity's friendly_name. */
@@ -1001,6 +1025,12 @@ export interface GaugeSegment {
  */
 export interface GaugeWidget extends WidgetBase {
   type: "gauge";
+  /**
+   * Grayscale shade (0–255) applied to the name, value, and unit
+   * text at once. Omitted (or empty) keeps each element's default
+   * color — name gray, value black.
+   */
+  text_color?: number;
   /** HA entity ID (sensor, counter, input_number, number). */
   entity: string;
   /** Override display name; falls back to the entity's friendly_name. */
@@ -1151,6 +1181,12 @@ export interface GraphEntityConfig {
  */
 export interface GraphWidget extends WidgetBase {
   type: "graph";
+  /**
+   * Grayscale shade (0–255) applied to the name, value, and unit
+   * text at once. Omitted (or empty) keeps each element's default
+   * color — name gray, value black.
+   */
+  text_color?: number;
   /**
    * HA entity ID for the primary (first) series.  Required when
    * {@link entities} is not specified.  When both are present,
