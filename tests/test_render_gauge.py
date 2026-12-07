@@ -23,12 +23,16 @@ from custom_components.eink_dashboard.render import (
     render_dashboard,
 )
 from custom_components.eink_dashboard.svg_render import render_widget_svg
+from custom_components.eink_dashboard.widgets.gauge import (
+    _build_gauge_context,
+)
 from tests.helpers import (
     assert_all_white,
     assert_card_border,
     assert_has_dark_pixels,
     assert_has_gray_pixels,
     assert_scales_proportionally,
+    content_bbox,
     make_config,
     render_to_image,
 )
@@ -109,49 +113,6 @@ class TestRenderGauge:
         w.update(overrides)
         return w
 
-    def test_gauge_text_color_colors_name_value_unit(self) -> None:
-        # text_color overrides the fill of the name, value, and unit
-        # text with the chosen grayscale shade (light gray = 180 →
-        # "#b4b4b4").
-        svg = render_widget_svg(
-            self._base_widget(text_color=180), self._config()
-        )
-        assert svg.count('fill="#b4b4b4"') >= 3, (
-            "name, value, and unit text should all use the chosen shade"
-        )
-
-    def test_gauge_without_text_color_keeps_default_colors(self) -> None:
-        # Without text_color, the value stays black and name/unit gray.
-        svg = render_widget_svg(self._base_widget(), self._config())
-        assert 'fill="#000000"' in svg, "value should stay black"
-        assert 'fill="#787878"' in svg, "name/unit should stay gray"
-
-    def test_gauge_per_element_font_size_overrides(self) -> None:
-        # name_font_size / value_font_size / unit_font_size set the
-        # exact px font-size of each text element.
-        svg = render_widget_svg(
-            self._base_widget(
-                name_font_size=30, value_font_size=60, unit_font_size=25
-            ),
-            self._config(),
-        )
-        assert 'font-size="30"' in svg, "name should use the override size"
-        assert 'font-size="60"' in svg, "value should use the override size"
-        assert 'font-size="25"' in svg, "unit should use the override size"
-
-    def test_gauge_per_element_style_bold(self) -> None:
-        # name_style/value_style/unit_style="bold" render each text
-        # element bold.
-        svg = render_widget_svg(
-            self._base_widget(
-                name_style="bold", value_style="bold", unit_style="bold"
-            ),
-            self._config(),
-        )
-        assert svg.count('font-weight="bold"') >= 3, (
-            "name, value, and unit should all render bold"
-        )
-
     # ── Arc rendering ──────────────────────────────────────────────────
 
     def test_gauge_draws_dark_pixels(self) -> None:
@@ -197,16 +158,8 @@ class TestRenderGauge:
         img = render_to_image([self._base_widget()], self._config())
         assert_has_dark_pixels(img, 45, 45, 155, 145)
 
-    def test_gauge_bold_value_renders_bold_weight(self) -> None:
-        # bold_value=True renders the center value text with a
-        # bold font-weight instead of the default medium (500).
-        svg = render_widget_svg(
-            self._base_widget(bold_value=True), self._config()
-        )
-        assert 'font-weight="bold"' in svg
-
     def test_gauge_default_value_is_medium_weight(self) -> None:
-        # Without bold_value, the center value text uses the
+        # By default, the center value text uses the
         # medium (500) font-weight, not bold.
         svg = render_widget_svg(self._base_widget(), self._config())
         assert 'font-weight="500"' in svg
@@ -455,6 +408,60 @@ class TestRenderGauge:
         # 22.5 with 0 decimals is "22" or "23" depending on rounding.
         assert re.search(r"\b2[23]\b", svg) is not None
 
+    def test_gauge_decimals_allows_more_than_one(self) -> None:
+        # decimals=3 bypasses the default 1-decimal cap.
+        widget = self._base_widget(decimals=3)
+        ctx = _build_gauge_context(widget, self._config())
+        assert ctx["formatted_val"] == "22.500"
+
+    def test_gauge_respects_ha_display_precision(self) -> None:
+        # Without an explicit widget decimals=, HA's display_precision
+        # (injected into the state dict) controls rounding.
+        states = {
+            **MOCK_GAUGE_STATES,
+            "sensor.temperature": {
+                **MOCK_GAUGE_STATES["sensor.temperature"],
+                "display_precision": 0,
+            },
+        }
+        widget = self._base_widget()
+        ctx = _build_gauge_context(widget, self._config(states=states))
+        assert ctx["formatted_val"] == "22"
+
+    def test_gauge_decimals_overrides_ha_display_precision(self) -> None:
+        # Widget decimals= always wins over HA's display_precision.
+        states = {
+            **MOCK_GAUGE_STATES,
+            "sensor.temperature": {
+                **MOCK_GAUGE_STATES["sensor.temperature"],
+                "display_precision": 0,
+            },
+        }
+        widget = self._base_widget(decimals=2)
+        ctx = _build_gauge_context(widget, self._config(states=states))
+        assert ctx["formatted_val"] == "22.50"
+
+    def test_gauge_humidity_uses_device_class_default_precision(
+        self,
+    ) -> None:
+        # With no widget decimals= and no HA display_precision, a
+        # humidity entity falls back to the device-class default of
+        # 0 decimals, matching HA's own whole-percent display.
+        states = {
+            **MOCK_GAUGE_STATES,
+            "sensor.humidity": {
+                "state": "48.2",
+                "attributes": {
+                    "friendly_name": "Humidity",
+                    "device_class": "humidity",
+                    "unit_of_measurement": "%",
+                },
+            },
+        }
+        widget = self._base_widget(entity="sensor.humidity")
+        ctx = _build_gauge_context(widget, self._config(states=states))
+        assert ctx["formatted_val"] == "48"
+
     def test_gauge_custom_min_max(self) -> None:
         # Custom min/max change the fill_pct calculation.
         # With min=20, max=25, value=22.5 → 50% fill.
@@ -524,3 +531,70 @@ class TestRenderGauge:
             expected_ratio=2.0,
             tolerance=0.4,
         )
+
+    # ── Font customization tests ───────────────────────────────────────
+
+    def test_gauge_value_font_size_override(self) -> None:
+        # fonts.value.size enlarges the centre value glyph.  The unit
+        # is hidden and no segments are configured, so the measured
+        # region holds the value text alone.  The region stays inside
+        # the arc's inner edge (radius - stroke/2 = 60 px from the
+        # centre at (100, 87)); its corners are 58 px out.
+        base = self._base_widget(show_unit=False)
+        default = render_to_image([base], self._config())
+        bigger = render_to_image(
+            [{**base, "fonts": {"value": {"size": 48}}}],
+            self._config(),
+        )
+        bbox_default = content_bbox(default, 58, 45, 142, 129)
+        bbox_bigger = content_bbox(bigger, 58, 45, 142, 129)
+        assert bbox_default is not None
+        assert bbox_bigger is not None
+        assert (bbox_bigger[3] - bbox_bigger[1]) > (
+            bbox_default[3] - bbox_default[1]
+        )
+
+    def test_gauge_fonts_value_weight_bold(self) -> None:
+        # fonts.value.weight="bold" bolds the value text.
+        svg = render_widget_svg(
+            self._base_widget(fonts={"value": {"weight": "bold"}}),
+            self._config(),
+        )
+        assert 'font-weight="bold"' in svg
+
+    def test_gauge_fonts_name_weight_bold(self) -> None:
+        # The name label keeps its regular weight by default and
+        # honours a bold override.
+        base = self._base_widget()
+        plain = render_widget_svg(base, self._config())
+        bold = render_widget_svg(
+            {**base, "fonts": {"name": {"weight": "bold"}}},
+            self._config(),
+        )
+        assert 'font-weight="bold"' not in plain
+        assert 'font-weight="bold"' in bold
+
+    def test_gauge_fonts_unit_weight_bold(self) -> None:
+        # The unit keeps its regular weight by default and honours a
+        # bold override.
+        base = self._base_widget()
+        plain = render_widget_svg(base, self._config())
+        bold = render_widget_svg(
+            {**base, "fonts": {"unit": {"weight": "bold"}}},
+            self._config(),
+        )
+        assert 'font-weight="bold"' not in plain
+        assert 'font-weight="bold"' in bold
+
+    def test_gauge_fonts_segment_weight_bold(self) -> None:
+        # The segment label keeps its regular weight by default and
+        # honours a bold override.
+        segments: list[object] = [{"from": 0, "color": 180, "label": "Cool"}]
+        base = self._base_widget(segments=segments)
+        plain = render_widget_svg(base, self._config())
+        bold = render_widget_svg(
+            {**base, "fonts": {"segment": {"weight": "bold"}}},
+            self._config(),
+        )
+        assert 'font-weight="bold"' not in plain
+        assert 'font-weight="bold"' in bold
